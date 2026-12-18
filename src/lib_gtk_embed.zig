@@ -19,6 +19,7 @@ const gobject = @import("gobject");
 const gtk = @import("gtk");
 
 const apprt = @import("apprt.zig");
+const build_config = @import("build_config.zig");
 const configpkg = @import("config.zig");
 const main = @import("main_ghostty.zig");
 const state = &@import("global.zig").state;
@@ -328,14 +329,20 @@ export fn ghostty_embed_surface_pid(widget: *gtk.Widget) i64 {
                 // Only `.started` yields a pid: after `.exited` the number
                 // is free for reuse, and a recycled pid is exactly the
                 // wrong-attribution failure this accessor exists to avoid.
-                .flatpak => |*host| {
+                //
+                // comptime-gated like Exec.zig's own `.flatpak` prongs:
+                // without -Dflatpak=true the variant is an empty stub
+                // struct, and an ungated prong fails to compile: every
+                // non-flatpak shim build failed on exactly that from
+                // d9da718b5 (2026-09-01) until 2026-12-18.
+                .flatpak => |*host| if (comptime build_config.flatpak) {
                     host.state_mutex.lock();
                     defer host.state_mutex.unlock();
                     return switch (host.state) {
                         .started => |v| @intCast(v.pid),
                         else => -1,
                     };
-                },
+                } else return -1,
             };
             return -1;
         },
