@@ -1551,6 +1551,11 @@ pub const Surface = extern struct {
         env.remove("JOURNAL_STREAM");
         env.remove("NOTIFY_SOCKET");
 
+        // A launcher wrapper's environment (Nix wrapGAppsHook/nixGL,
+        // AppImage) is for this app, not for the user's shell: put the
+        // host values back (os/wrapper_env.zig).
+        try internal_os.wrapper_env.restoreHost(alloc, &env);
+
         // Unset environment varies set by snaps if we're running in a snap.
         // This allows Ghostty to further launch additional snaps.
         if (comptime build_config.snap) {

@@ -17,6 +17,7 @@ const pipepkg = @import("pipe.zig");
 const resourcesdir = @import("resourcesdir.zig");
 const systemd = @import("systemd.zig");
 const kernel_info = @import("kernel_info.zig");
+pub const wrapper_env = @import("wrapper_env.zig");
 
 // Namespaces
 pub const args = @import("args.zig");
@@ -67,6 +68,7 @@ pub const ShellEscapeWriter = shell.ShellEscapeWriter;
 pub const getKernelInfo = kernel_info.getKernelInfo;
 
 test {
+    _ = wrapper_env;
     _ = i18n;
     _ = path;
     _ = uri;

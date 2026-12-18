@@ -2,6 +2,8 @@ const std = @import("std");
 const builtin = @import("builtin");
 const Allocator = std.mem.Allocator;
 const apprt = @import("../apprt.zig");
+const env = @import("env.zig");
+const wrapper_env = @import("wrapper_env.zig");
 
 const log = std.log.scoped(.@"os-open");
 
@@ -48,9 +50,23 @@ pub fn open(
     exe.stdout_behavior = .Pipe;
     exe.stderr_behavior = .Pipe;
 
+    // The URL handler is the USER's program (a browser): it must not
+    // inherit a launcher wrapper's environment (wrapper_env.zig). spawn()
+    // copies the map into the child's envp, so it can die right after.
+    var env_map: ?std.process.EnvMap = null;
+    defer if (env_map) |*m| m.deinit();
+    if (comptime builtin.os.tag == .linux or builtin.os.tag == .freebsd) {
+        var m = try env.getEnvMap(alloc);
+        errdefer m.deinit();
+        try wrapper_env.restoreHost(alloc, &m);
+        env_map = m;
+        exe.env_map = &env_map.?;
+    }
+
     // Spawn the process on our same thread so we can detect failure
     // quickly.
     try exe.spawn();
+    exe.env_map = null;
 
     // Create a thread that handles collecting output and reaping
     // the process. This is done in a separate thread because SOME
